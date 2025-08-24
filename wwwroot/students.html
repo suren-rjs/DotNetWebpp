@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>All Students & Room Numbers</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <h1>All Students & Room Numbers</h1>
+    <button onclick="goBack()" class="menu-link-back">Back</button>
+    <ul id="all-students-list"></ul>
+    <script>
+        function getData(key, defaultValue) {
+            return JSON.parse(localStorage.getItem(key)) || defaultValue;
+        }
+        function populateAllStudentsList() {
+            const users = getData('users', []);
+            const students = getData('students', []);
+            const rooms = getData('rooms', []);
+            const list = document.getElementById('all-students-list');
+            list.innerHTML = '';
+            users.filter(u => u.userType === 'student').forEach(u => {
+                const student = students.find(s => s.name === u.username);
+                let roomText = 'Not allocated';
+                let liClass = 'unallocated';
+                if (student) {
+                    const room = rooms.find(r => r.id === student.roomId);
+                    if (room) {
+                        roomText = room.roomNumber;
+                        liClass = '';
+                    }
+                }
+                const li = document.createElement('li');
+                li.textContent = `${u.username} - Room: ${roomText}`;
+                if (liClass) li.className = liClass;
+                list.appendChild(li);
+            });
+        }
+        function goBack() {
+            window.history.back();
+        }
+        populateAllStudentsList();
+    </script>
+</body>
+</html>
