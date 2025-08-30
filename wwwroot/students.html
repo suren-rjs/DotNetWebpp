@@ -9,10 +9,29 @@
     <h1>All Students & Room Numbers</h1>
     <button onclick="goBack()" class="menu-link-back">Back</button>
     <ul id="all-students-list"></ul>
+
+    <!-- Edit Modal -->
+    <div id="edit-modal" style="display:none; position:fixed; top:20%; left:40%; background:#fff; border:1px solid #ccc; padding:20px;">
+        <h3>Edit Student</h3>
+        <label for="edit-name">Name:</label>
+        <input type="text" disabled id="edit-name" placeholder="Enter student name">
+        <label for="edit-room">Room Number:</label>
+        <input type="text" id="edit-room" placeholder="Enter room number">
+        <button onclick="saveEdit()">Save</button>
+        <button onclick="closeEditModal()">Cancel</button>
+    </div>
+
     <script>
+        let editingStudentId = null;
+
         function getData(key, defaultValue) {
             return JSON.parse(localStorage.getItem(key)) || defaultValue;
         }
+
+        function setData(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
         function populateAllStudentsList() {
             const users = getData('users', []);
             const students = getData('students', []);
@@ -32,13 +51,83 @@
                 }
                 const li = document.createElement('li');
                 li.textContent = `${u.username} - Room: ${roomText}`;
+
+                // Add Edit button
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.onclick = () => openEditModal(u.username, student);
+                li.appendChild(editBtn);
+
                 if (liClass) li.className = liClass;
                 list.appendChild(li);
             });
         }
+
+        function openEditModal(username, student) {
+            editingStudentId = student ? student.id : null;
+            document.getElementById('edit-name').value = username;
+            document.getElementById('edit-room').value = student && student.roomId ? getRoomNumber(student.roomId) : '';
+            document.getElementById('edit-modal').style.display = 'block';
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').style.display = 'none';
+            editingStudentId = null;
+        }
+
+        function saveEdit() {
+            const name = document.getElementById('edit-name').value.trim();
+            const roomNumber = document.getElementById('edit-room').value.trim();
+
+            if (!name) {
+                alert('Name cannot be empty.');
+                return;
+            }
+
+            const students = getData('students', []);
+            const rooms = getData('rooms', []);
+
+            let roomId = null;
+            if (roomNumber) {
+                let room = rooms.find(r => r.roomNumber === roomNumber);
+                if (!room) {
+                    // Create a new room if it doesn't exist
+                    room = { id: Date.now(), roomNumber: roomNumber, capacity: 5 };
+                    rooms.push(room);
+                }
+                roomId = room.id;
+            }
+
+            if (editingStudentId) {
+                // Update existing student
+                const student = students.find(s => s.id === editingStudentId);
+                if (student) {
+                    student.name = name;
+                    student.roomId = roomId;
+                }
+            } else {
+                // Add new student (if needed)
+                students.push({ id: Date.now(), name, roomId });
+            }
+
+            setData('students', students);
+            setData('rooms', rooms);
+
+            closeEditModal();
+            populateAllStudentsList();
+        }
+
+        function getRoomNumber(roomId) {
+            const rooms = getData('rooms', []);
+            const room = rooms.find(r => r.id === roomId);
+            return room ? room.roomNumber : '';
+        }
+
         function goBack() {
             window.history.back();
         }
+
+        // Initial load
         populateAllStudentsList();
     </script>
 </body>
